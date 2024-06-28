@@ -71,7 +71,8 @@ quoted (with *"*) if they contain spaces.
 	  may change across reboots (depending on kernel driver probe order) or
 	  creation order (typically for USB-C docks).
 	- A space-separated string containing the output manufacturer, model and
-	  serial number (e.g. "Foocorp ASDF 1234"). If one of these fields is
+	  serial number (e.g. "Foocorp ASDF 1234"). A wildcard pattern can be used
+	  (e.g. "Foocorp ASDF \*"), see *glob*(7). If one of these fields is
 	  missing, it needs to be populated with the string "Unknown" (e.g.
 	  "Foocorp ASDF Unknown").
 	- An output alias (e.g. "$work-desk3") defined by an output alias directive.
