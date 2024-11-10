@@ -650,8 +650,9 @@ bool kanshi_reload_config(struct kanshi_state *state,
 }
 
 static const char usage[] = "Usage: %s [options...]\n"
-"  -h, --help           Show help message and quit\n"
-"  -c, --config <path>  Path to config file.\n";
+"  -h, --help            Show help message and quit\n"
+"  -c, --config <path>   Path to config file.\n"
+"  -l, --listen-fd <fd>  Listen on Unix socket FD for IPC\n";
 
 static const struct option long_options[] = {
 	{"help", no_argument, 0, 'h'},
