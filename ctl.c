@@ -89,9 +89,10 @@ int main(int argc, char *argv[]) {
 
 	const char *command = argv[1];
 	long ret;
+	char *method = NULL;
+	VarlinkObject *params = NULL;
 	if (strcmp(command, "reload") == 0) {
-		ret = varlink_connection_call(connection,
-			"fr.emersion.kanshi.Reload", NULL, 0, handle_call_done, NULL);
+		method = "fr.emersion.kanshi.Reload";
 	} else if (strcmp(command, "switch") == 0) {
 		if (argc < 3) {
 			usage();
@@ -99,17 +100,20 @@ int main(int argc, char *argv[]) {
 		}
 		const char *profile = argv[2];
 
-		VarlinkObject *params = NULL;
 		varlink_object_new(&params);
 		varlink_object_set_string(params, "profile", profile);
-		ret = varlink_connection_call(connection,
-			"fr.emersion.kanshi.Switch", params, 0, handle_call_done, NULL);
-		varlink_object_unref(params);
+		method = "fr.emersion.kanshi.Switch";
 	} else {
 		fprintf(stderr, "invalid command: %s\n", argv[1]);
 		usage();
 		return EXIT_FAILURE;
 	}
+
+	ret = varlink_connection_call(connection, method, params, 0,
+				      handle_call_done, method);
+	if (params)
+		varlink_object_unref(params);
+
 	if (ret != 0) {
 		fprintf(stderr, "varlink_connection_call failed: %s\n",
 			varlink_error_string(-ret));
