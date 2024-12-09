@@ -14,11 +14,13 @@ static void usage(void) {
 		"\n"
 		"Commands:\n"
 		"  reload            Reload the configuration file\n"
-		"  switch <profile>  Switch to another profile\n");
+		"  switch <profile>  Switch to another profile\n"
+		"  status            Output current state as JSON\n");
 }
 
 static long handle_call_done(VarlinkConnection *connection, const char *error,
 		VarlinkObject *parameters, uint64_t flags, void *userdata) {
+	char *method = userdata;
 	if (error != NULL) {
 		if (strcmp(error, "fr.emersion.kanshi.ProfileNotFound") == 0) {
 			fprintf(stderr, "Profile not found\n");
@@ -31,6 +33,18 @@ static long handle_call_done(VarlinkConnection *connection, const char *error,
 		}
 		exit(EXIT_FAILURE);
 	}
+
+	if (strcmp(method, "fr.emersion.kanshi.Status") == 0) {
+		char *json = NULL;
+		long ret = varlink_object_to_json(parameters, &json);
+		if (ret < 0) {
+			fprintf(stderr, "varlink_object_to_json failed: %s\n", varlink_error_string(ret));
+			exit(EXIT_FAILURE);
+		}
+		puts(json);
+		free(json);
+	}
+
 	return varlink_connection_close(connection);
 }
 
@@ -93,6 +107,8 @@ int main(int argc, char *argv[]) {
 	VarlinkObject *params = NULL;
 	if (strcmp(command, "reload") == 0) {
 		method = "fr.emersion.kanshi.Reload";
+	} else if (strcmp(command, "status") == 0) {
+		method = "fr.emersion.kanshi.Status";
 	} else if (strcmp(command, "switch") == 0) {
 		if (argc < 3) {
 			usage();

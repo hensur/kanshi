@@ -28,6 +28,35 @@ static void apply_profile_done(void *data, bool success) {
 	}
 }
 
+static long handle_status(VarlinkService *service, VarlinkCall *call,
+		VarlinkObject *parameters, uint64_t flags, void *userdata) {
+	struct kanshi_state *state = userdata;
+	VarlinkObject *params = NULL;
+	long ret = varlink_object_new(&params);
+	if (ret < 0)
+		return ret;
+
+	if (state->current_profile) {
+		ret = varlink_object_set_string(params, "current_profile",
+						state->current_profile->name);
+		if (ret < 0)
+			goto out_free;
+	}
+
+	if (state->pending_profile) {
+		ret = varlink_object_set_string(params, "pending_profile",
+						state->pending_profile->name);
+		if (ret < 0)
+			goto out_free;
+	}
+
+	ret = varlink_call_reply(call, params, 0);
+
+out_free:
+	varlink_object_unref(params);
+	return ret;
+}
+
 static long handle_reload(VarlinkService *service, VarlinkCall *call,
 		VarlinkObject *parameters, uint64_t flags, void *userdata) {
 	struct kanshi_state *state = userdata;
@@ -104,6 +133,7 @@ int kanshi_init_ipc(struct kanshi_state *state, int listen_fd) {
 	const char *interface = "interface fr.emersion.kanshi\n"
 		"method Reload() -> ()\n"
 		"method Switch(profile: string) -> ()\n"
+		"method Status() -> (current_profile: ?string, pending_profile: ?string)\n"
 		"error ProfileNotFound()\n"
 		"error ProfileNotMatched()\n"
 		"error ProfileNotApplied()\n";
@@ -111,6 +141,7 @@ int kanshi_init_ipc(struct kanshi_state *state, int listen_fd) {
 	long result = varlink_service_add_interface(service, interface,
 			"Reload", handle_reload, state,
 			"Switch", handle_switch, state,
+			"Status", handle_status, state,
 			NULL);
 	if (result != 0) {
 		fprintf(stderr, "varlink_service_add_interface failed: %s\n",
