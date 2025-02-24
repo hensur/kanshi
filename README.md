@@ -19,8 +19,8 @@ Dependencies:
 * libvarlink (optional, for remote control functionality)
 
 ```sh
-meson build
-ninja -C build
+meson setup build/
+ninja -C build/
 ```
 
 ## Usage
