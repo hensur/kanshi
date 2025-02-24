@@ -42,7 +42,7 @@ For information on the configuration file format, see *kanshi*(5).
 
 Maintained by Simon Ser <contact@emersion.fr>, who is assisted by other
 open-source contributors. For more information about kanshi development, see
-<https://git.sr.ht/~emersion/kanshi>.
+<https://gitlab.freedesktop.org/emersion/kanshi>.
 
 # SEE ALSO
 

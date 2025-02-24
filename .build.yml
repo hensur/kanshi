@@ -6,7 +6,7 @@ packages:
   - libscfg
   - libvarlink
 sources:
-  - https://git.sr.ht/~emersion/kanshi
+  - https://gitlab.freedesktop.org/emersion/kanshi.git
 tasks:
   - setup: |
       cd kanshi

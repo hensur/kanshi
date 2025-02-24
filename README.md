@@ -7,8 +7,6 @@ screen off when docked.
 This is a Wayland equivalent for tools like [autorandr]. kanshi can be used on
 Wayland compositors supporting the wlr-output-management protocol.
 
-Join the IRC channel: [#emersion on Libera Chat].
-
 ## Building
 
 Dependencies:
@@ -47,19 +45,9 @@ profile {
 }
 ```
 
-## Contributing
-
-The upstream repository can be found [on SourceHut][repo]. Open tickets [on
-the SourceHut tracker][issue-tracker], send patches
-[on the mailing list][mailing-list].
-
 ## License
 
 MIT
 
 [autorandr]: https://github.com/phillipberndt/autorandr
-[#emersion on Libera Chat]: ircs://irc.libera.chat/#emersion
 [libscfg]: https://codeberg.org/emersion/libscfg
-[repo]: https://git.sr.ht/~emersion/kanshi
-[issue-tracker]: https://todo.sr.ht/~emersion/kanshi
-[mailing-list]: https://lists.sr.ht/~emersion/public-inbox
