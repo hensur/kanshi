@@ -1,4 +1,4 @@
-# [kanshi]
+# kanshi
 
 kanshi allows you to define output profiles that are automatically enabled and
 disabled on hotplug. For instance, this can be used to turn a laptop's internal
@@ -57,7 +57,6 @@ the SourceHut tracker][issue-tracker], send patches
 
 MIT
 
-[kanshi]: https://wayland.emersion.fr/kanshi/
 [autorandr]: https://github.com/phillipberndt/autorandr
 [#emersion on Libera Chat]: ircs://irc.libera.chat/#emersion
 [libscfg]: https://codeberg.org/emersion/libscfg
