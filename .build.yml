@@ -10,7 +10,7 @@ sources:
 tasks:
   - setup: |
       cd kanshi
-      meson setup build/ -Dauto_features=enabled
+      meson setup build/ --fatal-meson-warnings -Dauto_features=enabled
   - build: |
       cd kanshi
       ninja -C build/
