@@ -145,6 +145,10 @@ static ssize_t parse_profile_output_param(struct kanshi_profile_output *output,
 	size_t n = 1;
 	if (strcmp(name, "mode") == 0) {
 		key = KANSHI_OUTPUT_MODE;
+		if (strcmp(value, "preferred") == 0) {
+			output->mode.preferred = true;
+			goto out;
+		}
 		if (strcmp(value, "--custom") == 0) {
 			output->mode.custom = true;
 			if (params_len < 2) {
@@ -195,6 +199,7 @@ static ssize_t parse_profile_output_param(struct kanshi_profile_output *output,
 		return false;
 	}
 
+out:
 	output->fields |= key;
 	return n;
 }

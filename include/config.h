@@ -20,6 +20,8 @@ struct kanshi_profile_output {
 
 	bool enabled;
 	struct {
+		bool preferred;
+
 		int width, height;
 		int refresh; // mHz
 		bool custom;

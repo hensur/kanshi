@@ -240,6 +240,16 @@ static struct kanshi_mode *match_mode(struct kanshi_head *head,
 	return last_match;
 }
 
+static struct kanshi_mode *find_preferred_mode(struct kanshi_head *head) {
+	struct kanshi_mode *mode;
+	wl_list_for_each(mode, &head->modes, link) {
+		if (mode->preferred) {
+			return mode;
+		}
+	}
+	return NULL;
+}
+
 static bool apply_profile(struct kanshi_state *state,
 		struct kanshi_profile *profile, struct kanshi_profile_output **matches,
 		kanshi_apply_done_func callback, void *data) {
@@ -291,6 +301,15 @@ static bool apply_profile(struct kanshi_state *state,
 				fprintf(stderr, "applying the custom mode %s\n", profile_output->name);
 				zwlr_output_configuration_head_v1_set_custom_mode(config_head,
 					profile_output->mode.width, profile_output->mode.height, profile_output->mode.refresh);
+			} else if (profile_output->mode.preferred) {
+				struct kanshi_mode *mode = find_preferred_mode(head);
+				if (mode == NULL) {
+					fprintf(stderr, "output '%s' has no preferred mode\n",
+						head->name);
+					goto error;
+				}
+				zwlr_output_configuration_head_v1_set_mode(config_head,
+					mode->wlr_mode);
 			} else {
 				struct kanshi_mode *mode = match_mode(head,
 					profile_output->mode.width, profile_output->mode.height,
@@ -304,7 +323,7 @@ static bool apply_profile(struct kanshi_state *state,
 					goto error;
 				}
 				zwlr_output_configuration_head_v1_set_mode(config_head,
-						mode->wlr_mode);
+					mode->wlr_mode);
 			}
 		}
 		if (profile_output->fields & KANSHI_OUTPUT_POSITION) {

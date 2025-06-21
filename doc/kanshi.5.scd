@@ -120,6 +120,9 @@ quoted (with *"*) if they contain spaces.
 *enable*|*disable*
 	Enables or disables the specified output.
 
+*mode* preferred
+	Configures the specified output to use its preferred mode.
+
 *mode* [--custom] <width>x<height>[@<rate>[Hz]]
 	Configures the specified output to use the specified mode. Modes are a
 	combination of width and height (in pixels) and a refresh rate (in Hz) that
