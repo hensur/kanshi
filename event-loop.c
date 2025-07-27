@@ -9,8 +9,8 @@
 
 #include "kanshi.h"
 
-#if KANSHI_HAS_VARLINK
-#include <varlink.h>
+#if KANSHI_HAS_VALI
+#include <vali.h>
 #endif
 
 static int set_pipe_flags(int fd) {
@@ -48,7 +48,7 @@ static void signal_handler(int signum) {
 enum readfds_type {
 	FD_WAYLAND,
 	FD_SIGNAL,
-#if KANSHI_HAS_VARLINK
+#if KANSHI_HAS_VALI
 	FD_VARLINK,
 #endif
 	FD_COUNT,
@@ -80,8 +80,8 @@ int kanshi_main_loop(struct kanshi_state *state) {
 	readfds[FD_WAYLAND].events = POLLIN;
 	readfds[FD_SIGNAL].fd = signal_pipefds[0];
 	readfds[FD_SIGNAL].events = POLLIN;
-#if KANSHI_HAS_VARLINK
-	readfds[FD_VARLINK].fd = varlink_service_get_fd(state->service);
+#if KANSHI_HAS_VALI
+	readfds[FD_VARLINK].fd = vali_service_get_fd(state->service);
 	readfds[FD_VARLINK].events = POLLIN;
 #endif
 
@@ -117,12 +117,10 @@ int kanshi_main_loop(struct kanshi_state *state) {
 			return EXIT_FAILURE;
 		}
 
-#if KANSHI_HAS_VARLINK
+#if KANSHI_HAS_VALI
 		if (readfds[FD_VARLINK].revents & POLLIN) {
-			long result = varlink_service_process_events(state->service);
-			if (result != 0) {
-				fprintf(stderr, "varlink_service_process_events failed: %s\n",
-						varlink_error_string(-result));
+			if (!vali_service_dispatch(state->service)) {
+				fprintf(stderr, "varlink_service_dispatch() failed\n");
 				return EXIT_FAILURE;
 			}
 		}

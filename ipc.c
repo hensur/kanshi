@@ -2,102 +2,76 @@
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
-#include <varlink.h>
+#include <unistd.h>
+
+#include <vali.h>
 
 #include "config.h"
 #include "kanshi.h"
 #include "ipc.h"
+#include "ipc-gen.h"
 
-static long reply_error(VarlinkCall *call, const char *name) {
-	VarlinkObject *params = NULL;
-	long ret = varlink_object_new(&params);
-	if (ret < 0) {
-		return ret;
-	}
-	ret = varlink_call_reply_error(call, name, params);
-	varlink_object_unref(params);
-	return ret;
+static struct kanshi_state *state_from_call(struct vali_service_call *call) {
+	struct vali_service *service = vali_service_call_get_service(call);
+	return vali_service_get_user_data(service);
 }
 
 static void apply_profile_done(void *data, bool success) {
-	VarlinkCall *call = data;
+	struct vali_service_call *call = data;
 	if (success) {
-		varlink_call_reply(call, NULL, 0);
+		vali_service_call_close_with_reply(call, NULL);
 	} else {
-		reply_error(call, "fr.emersion.kanshi.ProfileNotApplied");
+		ipc_error_ProfileNotMatched_close_service_call(call, NULL);
 	}
 }
 
-static long handle_status(VarlinkService *service, VarlinkCall *call,
-		VarlinkObject *parameters, uint64_t flags, void *userdata) {
-	struct kanshi_state *state = userdata;
-	VarlinkObject *params = NULL;
-	long ret = varlink_object_new(&params);
-	if (ret < 0)
-		return ret;
-
-	if (state->current_profile) {
-		ret = varlink_object_set_string(params, "current_profile",
-						state->current_profile->name);
-		if (ret < 0)
-			goto out_free;
-	}
-
-	if (state->pending_profile) {
-		ret = varlink_object_set_string(params, "pending_profile",
-						state->pending_profile->name);
-		if (ret < 0)
-			goto out_free;
-	}
-
-	ret = varlink_call_reply(call, params, 0);
-
-out_free:
-	varlink_object_unref(params);
-	return ret;
+static void handle_status(struct ipc_Status_service_call call, const struct ipc_Status_in *in) {
+	struct kanshi_state *state = state_from_call(call.base);
+	ipc_Status_close_with_reply(call, &(struct ipc_Status_out){
+		.current_profile = state->current_profile ? state->current_profile->name : NULL,
+		.pending_profile = state->pending_profile ? state->pending_profile->name : NULL,
+	});
 }
 
-static long handle_reload(VarlinkService *service, VarlinkCall *call,
-		VarlinkObject *parameters, uint64_t flags, void *userdata) {
-	struct kanshi_state *state = userdata;
-	if (!kanshi_reload_config(state, apply_profile_done, call)) {
-		return reply_error(call, "fr.emersion.kanshi.ProfileNotMatched");
+static void handle_reload(struct ipc_Reload_service_call call, const struct ipc_Reload_in *in) {
+	struct kanshi_state *state = state_from_call(call.base);
+	if (!kanshi_reload_config(state, apply_profile_done, call.base)) {
+		ipc_error_ProfileNotMatched_close_service_call(call.base, NULL);
 	}
-	return 0;
 }
 
-static long handle_switch(VarlinkService *service, VarlinkCall *call,
-		VarlinkObject *parameters, uint64_t flags, void *userdata) {
-	struct kanshi_state *state = userdata;
-
-	const char *profile_name;
-	if (varlink_object_get_string(parameters, "profile", &profile_name) < 0) {
-		return varlink_call_reply_invalid_parameter(call, "profile");
-	}
+static void handle_switch(struct ipc_Switch_service_call call, const struct ipc_Switch_in *in) {
+	struct kanshi_state *state = state_from_call(call.base);
 
 	struct kanshi_profile *profile;
 	bool found = false;
 	bool matched = false;
 	wl_list_for_each(profile, &state->config->profiles, link) {
-		if (strcmp(profile->name, profile_name) != 0) {
+		if (strcmp(profile->name, in->profile) != 0) {
 			continue;
 		}
 
 		found = true;
-		if (kanshi_switch(state, profile, apply_profile_done, call)) {
+		if (kanshi_switch(state, profile, apply_profile_done, call.base)) {
 			matched = true;
 			break;
 		}
 	}
 	if (!found) {
-		return reply_error(call, "fr.emersion.kanshi.ProfileNotFound");
+		ipc_error_ProfileNotFound_close_service_call(call.base, NULL);
+		return;
 	}
 	if (!matched) {
-			return reply_error(call, "fr.emersion.kanshi.ProfileNotMatched");
+		ipc_error_ProfileNotMatched_close_service_call(call.base, NULL);
+		return;
 	}
-
-	return 0;
 }
+
+static const struct ipc_handler ipc_handler = {
+	.Reload = handle_reload,
+	.Switch = handle_switch,
+	.Status = handle_status,
+};
 
 static int set_cloexec(int fd) {
 	int flags = fcntl(fd, F_GETFD);
@@ -117,47 +91,57 @@ int kanshi_init_ipc(struct kanshi_state *state, int listen_fd) {
 		return -1;
 	}
 
-	VarlinkService *service;
-	char address[PATH_MAX];
-	if (get_ipc_address(address, sizeof(address)) < 0) {
-		return -1;
-	}
-	if (varlink_service_new(&service,
-			"emersion", "kanshi", KANSHI_VERSION, "https://wayland.emersion.fr/kanshi/",
-			address, listen_fd) < 0) {
-		fprintf(stderr, "Couldn't start kanshi varlink service at %s.\n"
-				"Is the kanshi daemon already running?\n", address);
+	struct vali_service *service = vali_service_create();
+	if (service == NULL) {
+		fprintf(stderr, "Failed to create Varlink service\n");
 		return -1;
 	}
 
-	const char *interface = "interface fr.emersion.kanshi\n"
-		"method Reload() -> ()\n"
-		"method Switch(profile: string) -> ()\n"
-		"method Status() -> (current_profile: ?string, pending_profile: ?string)\n"
-		"error ProfileNotFound()\n"
-		"error ProfileNotMatched()\n"
-		"error ProfileNotApplied()\n";
-
-	long result = varlink_service_add_interface(service, interface,
-			"Reload", handle_reload, state,
-			"Switch", handle_switch, state,
-			"Status", handle_status, state,
-			NULL);
-	if (result != 0) {
-		fprintf(stderr, "varlink_service_add_interface failed: %s\n",
-				varlink_error_string(-result));
-		varlink_service_free(service);
+	struct vali_registry *registry = vali_registry_create(&(struct vali_registry_options){
+		.vendor = "emersion",
+		.product = "kanshi",
+		.version = KANSHI_VERSION,
+		.url = "https://wayland.emersion.fr/kanshi/",
+	});
+	if (registry == NULL) {
+		fprintf(stderr, "Failed to create Varlink registry\n");
 		return -1;
+	}
+
+	vali_registry_add(registry, &ipc_interface, ipc_get_call_handler(&ipc_handler));
+	vali_service_set_call_handler(service, vali_registry_get_call_handler(registry));
+	vali_service_set_user_data(service, state);
+
+	if (listen_fd >= 0) {
+		if (!vali_service_listen_fd(service, listen_fd)) {
+			fprintf(stderr, "Failed to start Varlink listener from FD\n");
+			return -1;
+		}
+	} else {
+		char path[PATH_MAX];
+		if (get_ipc_path(path, sizeof(path)) < 0) {
+			return -1;
+		}
+		unlink(path);
+		if (!vali_service_listen_unix(service, path)) {
+			fprintf(stderr, "Failed to start Varlink listener on %s\n", path);
+			return -1;
+		}
 	}
 
 	state->service = service;
+	state->registry = registry;
 
 	return 0;
 }
 
 void kanshi_finish_ipc(struct kanshi_state *state) {
 	if (state->service) {
-		varlink_service_free(state->service);
+		vali_service_destroy(state->service);
 		state->service = NULL;
+	}
+	if (state->registry) {
+		vali_registry_destroy(state->registry);
+		state->registry = NULL;
 	}
 }

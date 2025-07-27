@@ -664,7 +664,7 @@ static const struct option long_options[] = {
 
 int main(int argc, char *argv[]) {
 	const char *config_arg = NULL;
-#if KANSHI_HAS_VARLINK
+#if KANSHI_HAS_VALI
 	int listen_fd = -1;
 #endif
 
@@ -675,7 +675,7 @@ int main(int argc, char *argv[]) {
 			config_arg = optarg;
 			break;
 		case 'l':
-#if KANSHI_HAS_VARLINK
+#if KANSHI_HAS_VALI
 			listen_fd = strtol(optarg, NULL, 10);
 #else
 			fprintf(stderr, "IPC support is disabled, "
@@ -709,7 +709,7 @@ int main(int argc, char *argv[]) {
 		.config = config,
 		.config_arg = config_arg,
 	};
-#if KANSHI_HAS_VARLINK
+#if KANSHI_HAS_VALI
 	if (kanshi_init_ipc(&state, listen_fd) != 0) {
 		return EXIT_FAILURE;
 	}
@@ -731,7 +731,7 @@ int main(int argc, char *argv[]) {
 
 	int ret = kanshi_main_loop(&state);
 
-#if KANSHI_HAS_VARLINK
+#if KANSHI_HAS_VALI
 	kanshi_finish_ipc(&state);
 #endif
 	destroy_config(state.config);

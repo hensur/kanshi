@@ -45,8 +45,9 @@ struct kanshi_state {
 	bool running;
 	struct wl_display *display;
 	struct zwlr_output_manager_v1 *output_manager;
-#if KANSHI_HAS_VARLINK
-	struct VarlinkService *service;
+#if KANSHI_HAS_VALI
+	struct vali_service *service;
+	struct vali_registry *registry;
 #endif
 
 	struct kanshi_config *config;

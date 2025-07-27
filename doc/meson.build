@@ -14,7 +14,7 @@ man_files = [
 	'kanshi.1.scd',
 	'kanshi.5.scd',
 ]
-if varlink.found()
+if vali.found()
 	man_files += 'kanshictl.1.scd'
 endif
 foreach filename : man_files

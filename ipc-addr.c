@@ -18,13 +18,3 @@ int get_ipc_path(char *path, size_t size) {
 
 	return snprintf(path, size, "%s/fr.emersion.kanshi.%s", xdg_runtime_dir, wayland_display);
 }
-
-int get_ipc_address(char *address, size_t size) {
-	char path[PATH_MAX];
-	int ret = get_ipc_path(path, sizeof(path));
-	if (ret < 0) {
-		return ret;
-	}
-
-	return snprintf(address, size, "unix:%s", path);
-}

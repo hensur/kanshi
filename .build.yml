@@ -4,7 +4,6 @@ packages:
   - wayland
   - scdoc
   - libscfg
-  - libvarlink
   - vali
 sources:
   - https://gitlab.freedesktop.org/emersion/kanshi.git

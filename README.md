@@ -14,7 +14,7 @@ Dependencies:
 * wayland-client
 * [libscfg]
 * scdoc (optional, for man pages)
-* libvarlink (optional, for remote control functionality)
+* [vali] (optional, for remote control functionality)
 
 ```sh
 meson setup build/
@@ -51,3 +51,4 @@ MIT
 
 [autorandr]: https://github.com/phillipberndt/autorandr
 [libscfg]: https://codeberg.org/emersion/libscfg
+[vali]: https://gitlab.freedesktop.org/emersion/vali
