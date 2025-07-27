@@ -19,7 +19,7 @@ kanshictl - control the kanshi daemon remotely
 	Reload the config file.
 
 *status*
-	Output current state as JSON.
+	Print current state.
 
 *switch* <profile>
 	Switch to a different profile.

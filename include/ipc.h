@@ -8,6 +8,7 @@
 int kanshi_init_ipc(struct kanshi_state *state, int listen_fd);
 void kanshi_finish_ipc(struct kanshi_state *state);
 
+int get_ipc_path(char *path, size_t size);
 int get_ipc_address(char *address, size_t size);
 
 #endif

@@ -1,0 +1,9 @@
+interface fr.emersion.kanshi
+
+method Reload() -> ()
+method Switch(profile: string) -> ()
+method Status() -> (current_profile: ?string, pending_profile: ?string)
+
+error ProfileNotFound()
+error ProfileNotMatched()
+error ProfileNotApplied()
