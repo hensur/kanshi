@@ -17,6 +17,7 @@ struct kanshi_profile_output {
 	char *name;
 	unsigned int fields; // enum kanshi_output_field
 	struct wl_list link;
+	bool any_number; // "...output" directive
 
 	bool enabled;
 	struct {

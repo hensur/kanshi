@@ -85,6 +85,10 @@ quoted (with *"*) if they contain spaces.
 	On *sway*(1), output names and identifiers can be obtained via
 	"swaymsg -t get_outputs".
 
+*...output* <criteria> <output-directive...>
+	Same as _output_, but adds any number of outputs to the profile. This is
+	usually combined with a wildcard criteria.
+
 *exec* <command>
 	An exec directive executes a command when the profile was successfully
 	applied. This can be used to update the compositor state to the profile

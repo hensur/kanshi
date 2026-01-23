@@ -42,14 +42,10 @@ static bool match_profile_output(struct kanshi_profile_output *output,
 static bool match_profile(struct kanshi_state *state,
 		struct kanshi_profile *profile,
 		struct kanshi_profile_output *matches[static HEADS_MAX]) {
-	if (wl_list_length(&profile->outputs) != wl_list_length(&state->heads)) {
-		return false;
-	}
-
 	memset(matches, 0, HEADS_MAX * sizeof(matches[0]));
 
-	// Wildcards are stored at the end of the list, so those will be matched
-	// last
+	// Wildcards and any-number-of-outputs are stored at the end of the list,
+	// so those will be matched last
 	struct kanshi_profile_output *profile_output;
 	wl_list_for_each(profile_output, &profile->outputs, link) {
 		bool output_matched = false;
@@ -59,17 +55,27 @@ static bool match_profile(struct kanshi_state *state,
 			i++;
 
 			if (matches[i] != NULL) {
-				continue; // already matched
+				continue; // head already matched
 			}
 
 			if (match_profile_output(profile_output, head)) {
 				matches[i] = profile_output;
 				output_matched = true;
-				break;
+				if (!profile_output->any_number) {
+					break; // match at most one head
+				}
 			}
 		}
 
-		if (!output_matched) {
+		if (!output_matched && !profile_output->any_number) {
+			return false; // match at least one head
+		}
+	}
+
+	// Check that we've matched all heads
+	size_t num_heads = wl_list_length(&state->heads);
+	for (size_t i = 0; i < num_heads; i++) {
+		if (matches[i] == NULL) {
 			return false;
 		}
 	}

@@ -204,10 +204,9 @@ out:
 	return n;
 }
 
-static struct kanshi_profile_output *parse_profile_output(
-		struct scfg_directive *dir) {
+static struct kanshi_profile_output *parse_profile_output(struct scfg_directive *dir) {
 	if (dir->params_len == 0) {
-		fprintf(stderr, "directive 'output': expected at least one param\n");
+		fprintf(stderr, "directive '%s': expected at least one param\n", dir->name);
 		fprintf(stderr, "(on line %d)\n", dir->lineno);
 		return NULL;
 	}
@@ -215,6 +214,7 @@ static struct kanshi_profile_output *parse_profile_output(
 	struct kanshi_profile_output *output = calloc(1, sizeof(*output));
 
 	output->name = strdup(dir->params[0]);
+	output->any_number = strcmp(dir->name, "...output") == 0;
 
 	size_t i = 1;
 	while (i < dir->params_len) {
@@ -237,7 +237,7 @@ static struct kanshi_profile_output *parse_profile_output(
 			fprintf(stderr, "(on line %d)\n", child->lineno);
 			return NULL;
 		} else if ((size_t)n != child->params_len) {
-			fprintf(stderr, "directive 'output': only one directive per line is allowed in output blocks\n");
+			fprintf(stderr, "directive '%s': only one directive per line is allowed in output blocks\n", dir->name);
 			return NULL;
 		}
 	}
@@ -282,6 +282,36 @@ static struct kanshi_profile_command *parse_profile_exec(
 	return command;
 }
 
+static bool profile_output_is_before(struct kanshi_profile_output *output,
+		struct kanshi_profile_output *other) {
+	// Store in order: regular outputs, then wildcards, then any-number-of-outputs
+
+	if (output->any_number != other->any_number) {
+		return other->any_number;
+	}
+
+	bool output_is_wildcard = strchr(output->name, '*') != NULL;
+	bool other_is_wildcard = strchr(other->name, '*') != NULL;
+	if (output_is_wildcard != other_is_wildcard) {
+		return other_is_wildcard;
+	}
+
+	return false; // by default, sort the new output after existing ones
+}
+
+static void insert_profile_output(struct kanshi_profile *profile,
+		struct kanshi_profile_output *output) {
+	struct kanshi_profile_output *other;
+	wl_list_for_each(other, &profile->outputs, link) {
+		if (profile_output_is_before(output, other)) {
+			wl_list_insert(other->link.prev, &output->link);
+			return;
+		}
+	}
+
+	wl_list_insert(profile->outputs.prev, &output->link);
+}
+
 static struct kanshi_profile *parse_profile(struct scfg_directive *dir) {
 	struct kanshi_profile *profile = calloc(1, sizeof(*profile));
 	wl_list_init(&profile->outputs);
@@ -308,7 +338,7 @@ static struct kanshi_profile *parse_profile(struct scfg_directive *dir) {
 	for (size_t i = 0; i < dir->children.directives_len; i++) {
 		struct scfg_directive *child = &dir->children.directives[i];
 
-		if (strcmp(child->name, "output") == 0) {
+		if (strcmp(child->name, "output") == 0 || strcmp(child->name, "...output") == 0) {
 			struct kanshi_profile_output *output = parse_profile_output(child);
 			if (output == NULL) {
 				return NULL;
@@ -331,12 +361,7 @@ static struct kanshi_profile *parse_profile(struct scfg_directive *dir) {
 				}
 			}
 
-			// Store wildcard outputs at the end of the list
-			if (strcmp(output->name, "*") == 0) {
-				wl_list_insert(profile->outputs.prev, &output->link);
-			} else {
-				wl_list_insert(&profile->outputs, &output->link);
-			}
+			insert_profile_output(profile, output);
 		} else if (strcmp(child->name, "exec") == 0) {
 			struct kanshi_profile_command *command = parse_profile_exec(child);
 			if (command == NULL) {
