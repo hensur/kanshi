@@ -87,6 +87,9 @@ static struct kanshi_profile *match(struct kanshi_state *state,
 		struct kanshi_profile_output *matches[static HEADS_MAX]) {
 	struct kanshi_profile *profile;
 	wl_list_for_each(profile, &state->config->profiles, link) {
+		if (profile->fallback) {
+			continue; // fallback profiles are not matched normally
+		}
 		if (match_profile(state, profile, matches)) {
 			return profile;
 		}
@@ -94,6 +97,48 @@ static struct kanshi_profile *match(struct kanshi_state *state,
 	return NULL;
 }
 
+// Default output settings for unmatched heads in fallback profiles
+static struct kanshi_profile_output fallback_default_output = {
+	.name = "*",
+	.fields = KANSHI_OUTPUT_ENABLED | KANSHI_OUTPUT_MODE,
+	.enabled = true,
+	.mode = { .preferred = true },
+};
+
+// Match a fallback profile against connected heads.
+// Unlike regular matching, this allows partial matches - heads not matched
+// by any profile output will use fallback_default_output.
+static void match_fallback_profile(struct kanshi_state *state,
+		struct kanshi_profile *profile,
+		struct kanshi_profile_output *matches[static HEADS_MAX]) {
+	memset(matches, 0, HEADS_MAX * sizeof(matches[0]));
+
+	struct kanshi_profile_output *profile_output;
+	wl_list_for_each(profile_output, &profile->outputs, link) {
+		ssize_t i = -1;
+		struct kanshi_head *head;
+		wl_list_for_each(head, &state->heads, link) {
+			i++;
+			if (matches[i] != NULL) {
+				continue; // head already matched
+			}
+			if (match_profile_output(profile_output, head)) {
+				matches[i] = profile_output;
+				if (!profile_output->any_number) {
+					break; // match at most one head
+				}
+			}
+		}
+	}
+
+	// Assign default output to any unmatched heads
+	size_t num_heads = wl_list_length(&state->heads);
+	for (size_t i = 0; i < num_heads; i++) {
+		if (matches[i] == NULL) {
+			matches[i] = &fallback_default_output;
+		}
+	}
+}
 
 static void exec_command(char *cmd) {
 	pid_t child, grandchild;
@@ -570,6 +615,19 @@ static bool match_and_apply(struct kanshi_state *state,
 		}
 	} else {
 		fprintf(stderr, "no profile matched\n");
+
+		// Try to apply a fallback profile
+		struct kanshi_profile *fallback;
+		wl_list_for_each(fallback, &state->config->profiles, link) {
+			if (!fallback->fallback) {
+				continue;
+			}
+			match_fallback_profile(state, fallback, matches);
+			if (apply_profile(state, fallback, matches, callback, data)) {
+				return true;
+			}
+			break; // only try the first fallback profile
+		}
 	}
 
 	// If a profile failed to match or apply, forget the current profile.

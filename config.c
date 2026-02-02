@@ -369,6 +369,13 @@ static struct kanshi_profile *parse_profile(struct scfg_directive *dir) {
 			}
 			// Insert commands at the end to preserve order
 			wl_list_insert(profile->commands.prev, &command->link);
+		} else if (strcmp(child->name, "fallback") == 0) {
+			if (child->params_len != 0) {
+				fprintf(stderr, "directive 'fallback': expected zero params\n");
+				fprintf(stderr, "(on line %d)\n", child->lineno);
+				return NULL;
+			}
+			profile->fallback = true;
 		} else {
 			fprintf(stderr, "profile '%s': unknown directive '%s'\n",
 				profile->name, child->name);

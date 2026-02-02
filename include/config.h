@@ -44,6 +44,7 @@ struct kanshi_profile_command {
 struct kanshi_profile {
 	struct wl_list link;
 	char *name;
+	bool fallback; // Used when no regular profile matches
 	// Wildcard outputs are stored at the end of the list
 	struct wl_list outputs;
 	struct wl_list commands;

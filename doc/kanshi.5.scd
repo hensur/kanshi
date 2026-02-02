@@ -98,6 +98,29 @@ quoted (with *"*) if they contain spaces.
 	If you need to execute sequential commands, you should collect in one exec
 	statement or in a separate script.
 
+*fallback*
+	Marks this profile as a fallback. Fallback profiles are not considered
+	during normal profile matching. Instead, a fallback profile is applied
+	when no regular profile matches the current output configuration.
+
+	When a fallback profile is applied, outputs specified in the profile are
+	configured according to the profile directives. Any connected outputs not
+	mentioned in the fallback profile are enabled with their preferred mode.
+
+	This is useful for ensuring that at least some outputs are enabled when
+	monitors are connected or disconnected in unexpected combinations.
+
+	Example:
+
+	```
+	profile {
+		fallback
+		output eDP-1 enable
+	}
+	```
+
+	Only the first fallback profile in the configuration file is used.
+
 	On *sway*(1) for example, *exec* can be used to move workspaces to the
 	right output:
 
